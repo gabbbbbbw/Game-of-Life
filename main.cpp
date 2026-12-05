@@ -27,7 +27,90 @@ void paintcell(Grid& cells,
         cells[cellindex(column, row, gridcolumns)] = isalive;
     }
 }
+int countneighbours(
+    const Grid& cells,
+    const int column,
+    const int row,
+    const int gridcolumns,
+    const int gridrows)
+{
+    int neighbours{ 0 };
 
+    for (int offsetrow{ -1 }; offsetrow <= 1; ++offsetrow)
+    {
+        for (int offsetcolumn{ -1 };
+            offsetcolumn <= 1;
+            ++offsetcolumn)
+        {
+            if (offsetcolumn == 0 && offsetrow == 0)
+            {
+                continue;
+            }
+
+            const int neighbourcolumn =
+                column + offsetcolumn;
+
+            const int neighbourrow =
+                row + offsetrow;
+
+            if (!insidegrid(
+                neighbourcolumn,
+                neighbourrow,
+                gridcolumns,
+                gridrows))
+            {
+                continue;
+            }
+
+            neighbours += cells[cellindex(
+                neighbourcolumn,
+                neighbourrow,
+                gridcolumns
+            )];
+        }
+    }
+
+    return neighbours;
+}
+
+void updategeneration(
+    Grid& cells,
+    Grid& nextCells,
+    const int gridcolumns,
+    const int gridrows)
+{
+    for (int row{ 0 }; row < gridrows; ++row)
+    {
+        for (int column{ 0 }; column < gridcolumns; ++column)
+        {
+            const int index =
+                cellindex(column, row, gridcolumns);
+
+            const int neighbours =
+                countneighbours(
+                    cells,
+                    column,
+                    row,
+                    gridcolumns,
+                    gridrows
+                );
+
+            const bool isalive = cells[index] == 1;
+
+            if (isalive)
+            {
+                nextCells[index] =
+                    neighbours == 2 || neighbours == 3;
+            }
+            else
+            {
+                nextCells[index] = neighbours == 3;
+            }
+        }
+    }
+
+    cells.swap(nextCells);
+}
 int main()
 {
     const unsigned int windowWidth{ 800u };
@@ -54,6 +137,7 @@ int main()
 
     cell.setFillColor(sf::Color(40, 48, 60));
     Grid cells(gridColumns * gridRows, 0);
+    Grid nextCells(gridColumns * gridRows, 0);
 
     while (window.isOpen())
     {
@@ -62,6 +146,19 @@ int main()
             if (event->is<sf::Event::Closed>())
             {
                 window.close();
+            }
+            if (const auto* keypressed =
+                event->getIf<sf::Event::KeyPressed>())
+            {
+                if (keypressed->code == sf::Keyboard::Key::S)
+                {
+                    updategeneration(
+                        cells,
+                        nextCells,
+                        gridColumns,
+                        gridRows
+                    );
+                }
             }
         }
         const sf::Vector2i mouseposition =
