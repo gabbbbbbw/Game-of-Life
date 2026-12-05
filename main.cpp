@@ -2,6 +2,7 @@
 #include <optional>
 #include <vector>
 #include <algorithm>
+#include <random>
 
 using Grid = std::vector<int>;
 
@@ -28,6 +29,19 @@ void paintcell(Grid& cells,
         cells[cellindex(column, row, gridcolumns)] = isalive;
     }
 }
+void randomisegrid(Grid& cells,std::mt19937& randomengine)
+{
+    std::bernoulli_distribution isalive(0.28);
+    for (int& cell : cells)
+    {
+        cell=isalive(randomengine);
+    }
+}
+void cleargrid(Grid& cells)
+{
+    std::fill(cells.begin(),cells.end(), 0);
+}
+
 int countneighbours(
     const Grid& cells,
     const int column,
@@ -122,6 +136,9 @@ int main()
     const int gridColumns{ 40 };
     const int gridRows{ 40 };
 
+    std::random_device randomDevice;
+    std::mt19937 randomEngine(randomDevice());
+
     const float maximumDeltaTime{ 0.1f };
 
     sf::RenderWindow window(
@@ -185,6 +202,17 @@ int main()
                 if (keypressed->code == sf::Keyboard::Key::Down)
                 {
                     generationsPerSecond =std::max(generationsPerSecond - 1.f,1.f);
+                }
+                if (keypressed->code == sf::Keyboard::Key::R)
+                {
+                    randomisegrid(cells, randomEngine);
+                    ispaused = true;
+                }
+
+                if (keypressed->code == sf::Keyboard::Key::C)
+                {
+                    cleargrid(cells);
+                    ispaused = true;
                 }
             }
         }
