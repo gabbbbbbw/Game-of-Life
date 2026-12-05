@@ -1,6 +1,7 @@
 #include <SFML/Graphics.hpp>
 #include <optional>
 #include <vector>
+#include <algorithm>
 
 using Grid = std::vector<int>;
 
@@ -121,6 +122,7 @@ int main()
     const int gridColumns{ 40 };
     const int gridRows{ 40 };
 
+    const float maximumDeltaTime{ 0.1f };
 
     sf::RenderWindow window(
         sf::VideoMode({ windowWidth, windowHeight }),
@@ -128,6 +130,8 @@ int main()
     );
 
     window.setFramerateLimit(60);
+
+    window.setKeyRepeatEnabled(false);
 
     sf::RectangleShape cell;
     cell.setSize({
@@ -139,8 +143,19 @@ int main()
     Grid cells(gridColumns * gridRows, 0);
     Grid nextCells(gridColumns * gridRows, 0);
 
+    bool ispaused{ true };
+
+    float generationsPerSecond{ 8.f };
+    float generationTimer{ 0.f };
+
+    sf::Clock clock;
+
     while (window.isOpen())
     {
+        float deltaTime = clock.restart().asSeconds();
+
+        deltaTime = std::min(deltaTime,maximumDeltaTime);
+
         while (const std::optional event = window.pollEvent())
         {
             if (event->is<sf::Event::Closed>())
@@ -152,12 +167,24 @@ int main()
             {
                 if (keypressed->code == sf::Keyboard::Key::S)
                 {
-                    updategeneration(
-                        cells,
-                        nextCells,
-                        gridColumns,
-                        gridRows
-                    );
+                    ispaused = true;
+
+                    updategeneration(cells,nextCells,gridColumns,gridRows);
+                }
+
+                if (keypressed->code == sf::Keyboard::Key::Space)
+                {
+                    ispaused = !ispaused;
+                }
+
+                if (keypressed->code == sf::Keyboard::Key::Up)
+                {
+                    generationsPerSecond =std::min(generationsPerSecond + 1.f,60.f);
+                }
+
+                if (keypressed->code == sf::Keyboard::Key::Down)
+                {
+                    generationsPerSecond =std::max(generationsPerSecond - 1.f,1.f);
                 }
             }
         }
@@ -166,29 +193,30 @@ int main()
 
         if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
         {
-            paintcell(
-                cells,
-                mouseposition,
-                cellSize,
-                gridColumns,
-                gridRows,
-                true
-            );
+            paintcell(cells,mouseposition,cellSize,gridColumns,gridRows,true);
         }
 
         if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right))
         {
-            paintcell(
-                cells,
-                mouseposition,
-                cellSize,
-                gridColumns,
-                gridRows,
-                false
-            );
+            paintcell(cells,mouseposition,cellSize,gridColumns,gridRows,false);
         }
 
         window.clear(sf::Color(15, 18, 25));
+
+        if (!ispaused)
+        {
+            generationTimer += deltaTime;
+
+            const float generationInterval =1.f / generationsPerSecond;
+
+            while (generationTimer >= generationInterval)
+            {
+                updategeneration(cells,nextCells,gridColumns,gridRows
+                );
+
+                generationTimer -= generationInterval;
+            }
+        }
 
         for (int row{ 0 }; row < gridRows; ++row)
         {
